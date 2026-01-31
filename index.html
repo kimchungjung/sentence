@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>쏘야볶 문장 분리기</title>
+  <style>
+   body {
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  margin: 0;
+  background: #EDCE68;
+}
+
+    }
+    .wrap{
+  max-width: 560px;       /* 가운데 ‘직사각형’ 느낌을 위해 폭을 줄임 */
+  margin: 56px auto;      /* 위아래도 여유 */
+  padding: 28px;          /* 안쪽 여백 */
+  background: rgba(255,255,255,0.35);
+}
+
+
+    }
+    h1 {
+      font-size: 20px;
+      margin: 8px 0 12px;
+    }
+    textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 16px;
+  font-size: 16px;
+  box-sizing: border-box;
+
+  border: none;              /* 외곽선 제거 */
+  border-radius: 0;          /* ⬅ 각진 사각형 */
+  background: #ffffff;
+
+  box-shadow: 0 3px 14px rgba(0,0,0,0.18);
+}
+
+    .row{
+  display: flex;
+  flex-direction: column;   /* ✅ 한 줄 세로 정렬 */
+  gap: 10px;
+  align-items: stretch;     /* ✅ 폭을 동일하게 */
+  margin: 14px 0;
+}
+
+    }
+    button{
+  padding: 10px 16px;
+  font-size: 16px;
+
+  border: none !important;
+  border-radius: 999px !important;   /* ✅ 무조건 둥글게 */
+  background: rgba(255,255,255,0.95);
+
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+button:active{
+  transform: translateY(1px);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+
+button.primary{
+  font-weight: 800;
+  background: rgba(0,0,0,0.9);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+}
+
+button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+
+   button.primary {
+  font-weight: 800;
+  background: rgba(0,0,0,0.9);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+}
+
+    .opts{
+  display: flex;
+  flex-direction: column;  /* ✅ 한 줄에 하나씩 */
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.opts::-webkit-scrollbar {
+  height: 6px;
+}
+
+    }
+    .opts label{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-size: 9px;        /* ✅ 텍스트 크기 줄이기 */
+  line-height: 1.2;
+
+  background: #fff;
+  padding: 8px 10px;      /* 살짝 컴팩트 */
+  border-radius: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+}
+
+    }
+    #outputList{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+    .sentence-card{
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+
+  background: #fff;
+  padding: 14px;
+  border-radius: 0;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.18);
+}
+
+
+    .sentence-card button {
+  padding: 6px 10px;          /* ✅ 작게 */
+  font-size: 13px;            /* ✅ 작게 */
+  border-radius: 999px;
+  border: none;               /* ✅ 외곽선 제거 */
+  background: rgba(0,0,0,0.85);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  cursor: pointer;
+  flex: 0 0 auto;
+  min-width: 44px;            /* ✅ 덜 큼 */
+}
+.sentence-card button:active {
+  transform: translateY(1px);
+}
+
+    .sentence-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 15px;
+      line-height: 1.45;
+      flex: 1 1 auto;
+    }
+    .hint {
+      font-size: 13px;
+      color: #666;
+      margin-top: 8px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.85);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      display: none;
+      z-index: 9999;
+    }
+    .actions{
+  display: flex;
+  flex-direction: row;   /* ✅ 가로로 */
+  gap: 10px;
+  align-items: center;
+  justify-content: center; /* ✅ 가운데 모으기 */
+  margin: 14px 0;
+}
+.actions button{
+  flex: 0 0 auto;        /* ✅ 늘어나지 않게 */
+  width: auto;           /* ✅ 내용만큼 */
+}
+/* 버튼 둥글게 강제(최종 승자 규칙) */
+.actions button,
+button {
+  border-radius: 9999px !important;
+  border: none !important;
+  padding: 10px 18px;
+}
+
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>문장을 잘라보자</h1>
+
+    <textarea id="input" placeholder="긴 글을 넣어보자"></textarea>
+
+   <div class="row actions">
+  <button type="button" class="primary" onclick="splitText()">문장 분리</button>
+  <button type="button" onclick="copyAll()">전체 복사</button>
+  <button type="button" onclick="clearAll()">초기화</button>
+</div>
+
+    <div class="row actions">
+      <label>
+        <input type="checkbox" id="includeComma">
+        쉼표도 문장 끝으로 포함
+      </label>
+
+      <label>
+        <input type="checkbox" id="splitInQuotes">
+        큰따옴표(" ") 안에서도 문장 분리
+      </label>
+
+      <label>
+        <input type="checkbox" id="addDescPrefix">
+        /desc 붙이기
+      </label>
+    </div>
+
+    <div id="outputList"></div>
+    <div class="hint">  쏘야볶 제작</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        t.style.display = "none";
+      }, 900);
+    }
+
+    function escapeForCharClass(chars) {
+      // [] 안에서 안전하도록 이스케이프
+      return chars.replace(/[-\\\]\[]/g, "\\$&");
+    }
+
+    function splitText() {
+      const inputEl = document.getElementById("input");
+      const outputListEl = document.getElementById("outputList");
+
+      const includeComma = document.getElementById("includeComma").checked;
+      const splitInQuotes = document.getElementById("splitInQuotes").checked;
+      const addDescPrefix = document.getElementById("addDescPrefix").checked;
+
+      const raw = (inputEl.value || "").trim();
+      if (!raw) {
+        outputListEl.innerHTML = "";
+        return;
+      }
+
+      // 1) 문장 끝 문자
+      const endChars = includeComma ? ".!?," : ".!?";
+
+      let workingText = raw;
+
+      // 2) 따옴표 안 분리 금지일 때: 따옴표 안의 끝문자를 마스킹(숨김)
+      if (!splitInQuotes) {
+        workingText = workingText.replace(/"([^"]*)"/g, (full, inner) => {
+          let masked = inner;
+          if (endChars.includes(".")) masked = masked.replace(/\./g, "⦿DOT⦿");
+          if (endChars.includes("!")) masked = masked.replace(/!/g, "⦿EXC⦿");
+          if (endChars.includes("?")) masked = masked.replace(/\?/g, "⦿QST⦿");
+          if (endChars.includes(",")) masked = masked.replace(/,/g, "⦿COM⦿");
+          return `"${masked}"`;
+        });
+      }
+
+      // 3) 따옴표 묶음이 연속으로 나오면(공백 없어도) 그 경계를 분리점으로 표시
+      workingText = workingText.replace(/"\s*"/g, '"⦿QBREAK⦿"');
+
+      // 4) 줄바꿈은 항상 문장 경계로 취급
+      const textForSplit = workingText
+        .replace(/\r\n/g, "\n")
+        .replace(/\n+/g, " ⦿NL⦿ ");
+
+      // 5) 문장부호 뒤 공백에서 분리
+      const regex = new RegExp(`(?<=[${escapeForCharClass(endChars)}])\\s+`);
+
+      // 6) 1차 분리 -> QBREAK/NL로 추가 분리 -> 마스킹 복원
+      let sentences = textForSplit
+        .split(regex)
+        .flatMap(s => s.split("⦿QBREAK⦿"))
+        .flatMap(s => s.split("⦿NL⦿"))
+        .map(s => s
+          .replace(/⦿DOT⦿/g, ".")
+          .replace(/⦿EXC⦿/g, "!")
+          .replace(/⦿QST⦿/g, "?")
+          .replace(/⦿COM⦿/g, ",")
+          .trim()
+        )
+        .filter(Boolean);
+
+      // 7) /desc 옵션 적용
+      if (addDescPrefix) {
+        sentences = sentences.map(s => s.startsWith("/desc ") ? s : `/desc ${s}`);
+      } else {
+        // 혹시 이전 상태가 남아 있을 수도 있어서 정리
+        sentences = sentences.map(s => s.replace(/^\/desc\s+/i, ""));
+      }
+
+      // 8) 카드 렌더
+      outputListEl.innerHTML = "";
+      sentences.forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "sentence-card";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "복사";
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(s);
+            showToast("문장 복사 완료!");
+          } catch {
+            alert("복사 실패 😭 브라우저가 클립보드를 막았을 수 있어요. 텍스트를 길게 눌러 수동 복사해 주세요.");
+          }
+        });
+
+        const textEl = document.createElement("div");
+        textEl.className = "sentence-text";
+        textEl.textContent = s;
+
+        card.appendChild(btn);
+        card.appendChild(textEl);
+        outputListEl.appendChild(card);
+      });
+    }
+
+    function copyAll() {
+      const cards = document.querySelectorAll("#outputList .sentence-text");
+      if (!cards.length) return;
+
+      const allText = Array.from(cards).map(el => el.textContent || "").join("\n");
+
+      navigator.clipboard.writeText(allText)
+        .then(() => showToast("전체 복사 완료!"))
+        .catch(() => alert("전체 복사 실패 😭 텍스트를 드래그해서 수동 복사해 주세요."));
+    }
+
+    function clearAll() {
+      document.getElementById("input").value = "";
+      document.getElementById("outputList").innerHTML = "";
+      showToast("초기화 완료!");
+    }
+
+    // 옵션 바꾸면 자동으로 다시 그리기(원하면 이 부분은 지워도 됩니다)
+    ["includeComma", "splitInQuotes", "addDescPrefix"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => splitText());
+    });
+  </script>
+</body>
+</html>
